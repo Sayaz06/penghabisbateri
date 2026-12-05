@@ -1,0 +1,475 @@
+ <!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habis Bateri Kindle</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    color: #000000;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  body.songsang { background: #000000; color: #ffffff; }
+  body.songsang .kotak { border-color: #ffffff; }
+  body.songsang .btn { background: #000000; color: #ffffff; border-color: #ffffff; }
+  body.songsang .btn.pilih { background: #ffffff; color: #000000; }
+  body.songsang .sel { border-color: #ffffff; }
+  body.songsang .sel.isi { background: #ffffff; }
+  body.songsang .bar-luar { border-color: #ffffff; }
+  body.songsang .bar-dalam { background: #ffffff; }
+
+  .bungkus { padding: 10px 12px 28px 12px; }
+  h1 { font-size: 22px; margin: 0 0 2px 0; letter-spacing: 2px; }
+  .kecil { font-size: 14px; }
+  .kotak { border: 2px solid #000000; padding: 8px 10px; margin-bottom: 10px; }
+  .tajukkotak { font-size: 14px; font-weight: bold; letter-spacing: 1px; margin-bottom: 6px; }
+
+  table.stat { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.stat td { padding: 2px 4px; }
+  table.stat td.nilai { text-align: right; font-weight: bold; }
+
+  #grid { font-size: 0; margin-bottom: 8px; }
+  .sel {
+    display: inline-block;
+    width: 10%;
+    height: 26px;
+    border: 1px solid #000000;
+    box-sizing: border-box;
+    background: transparent;
+  }
+  .sel.isi { background: #000000; }
+
+  .bar-luar { border: 2px solid #000000; height: 22px; width: 100%; box-sizing: border-box; }
+  .bar-dalam { background: #000000; height: 18px; width: 2%; }
+
+  #log div { font-size: 14px; white-space: nowrap; overflow: hidden; }
+
+  .btn {
+    display: inline-block;
+    border: 2px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    font-family: inherit;
+    font-size: 16px;
+    padding: 8px 10px;
+    margin: 0 6px 6px 0;
+    cursor: pointer;
+  }
+  .btn.besar { font-size: 20px; padding: 12px 18px; font-weight: bold; }
+  .btn.pilih { background: #000000; color: #ffffff; }
+  input.num {
+    font-family: inherit;
+    font-size: 16px;
+    width: 70px;
+    padding: 6px;
+    border: 2px solid #000000;
+    background: #ffffff;
+    color: #000000;
+  }
+  body.songsang input.num { background: #000000; color: #ffffff; border-color: #ffffff; }
+  .nota { font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="bungkus">
+
+  <h1>HABIS BATERI</h1>
+  <div class="kecil" id="status">Belum bermula. Tekan butang MULA di bawah.</div>
+
+  <div class="kotak" style="margin-top:10px;">
+    <div class="tajukkotak">BACAAN</div>
+    <table class="stat">
+      <tr><td>Masa berjalan</td><td class="nilai" id="v-masa">0 saat</td></tr>
+      <tr><td>Kitaran selesai</td><td class="nilai" id="v-kitaran">0</td></tr>
+      <tr><td>Kilat skrin penuh</td><td class="nilai" id="v-kilat">0</td></tr>
+      <tr><td>Kerja pemproses</td><td class="nilai" id="v-kerja">0</td></tr>
+      <tr><td>Kelewatan sekarang</td><td class="nilai" id="v-lag">0 milisaat</td></tr>
+      <tr><td>Tahap sekarang</td><td class="nilai" id="v-tahap">Sederhana</td></tr>
+    </table>
+  </div>
+
+  <div class="kotak">
+    <div class="tajukkotak">ANIMASI</div>
+    <div id="grid"></div>
+    <div class="bar-luar"><div class="bar-dalam" id="bar"></div></div>
+  </div>
+
+  <div class="kotak">
+    <div class="tajukkotak">MAKLUMAT</div>
+    <div id="log"></div>
+  </div>
+
+  <div class="kotak">
+    <div class="tajukkotak">BATERI</div>
+    <div class="kecil" id="bateri-auto">Peratus bateri tidak dapat dibaca oleh pelayar ini. Taip sendiri di bawah.</div>
+    <div style="margin-top:8px;">
+      <span class="kecil">Peratus sekarang</span>
+      <input class="num" id="in-sekarang" type="text" inputmode="numeric" value="">
+      <span class="kecil">Sasaran</span>
+      <input class="num" id="in-sasaran" type="text" inputmode="numeric" value="">
+    </div>
+    <div style="margin-top:8px;">
+      <button class="btn" id="btn-rekod" type="button">Rekod bacaan</button>
+      <button class="btn" id="btn-kosong" type="button">Kosongkan rekod</button>
+    </div>
+    <div class="kecil" id="bateri-kira" style="margin-top:6px;">Belum ada rekod. Taip peratus bateri sekarang, kemudian tekan Rekod bacaan. Ulang sekali lagi selepas kira kira sepuluh minit supaya kadar susut dapat dikira.</div>
+  </div>
+
+  <div class="kotak">
+    <div class="tajukkotak">KAWALAN</div>
+    <button class="btn besar" id="btn-mula" type="button">MULA</button>
+    <div style="margin-top:6px;">
+      <span class="kecil">Tahap</span><br>
+      <button class="btn" id="t1" type="button">Perlahan</button>
+      <button class="btn" id="t2" type="button">Sederhana</button>
+      <button class="btn" id="t3" type="button">Laju</button>
+      <button class="btn" id="t4" type="button">Paling laju</button>
+    </div>
+    <div style="margin-top:6px;">
+      <button class="btn" id="btn-kilat" type="button">Kilat skrin: HIDUP</button>
+      <button class="btn" id="btn-maklumat" type="button">Maklumat: HIDUP</button>
+    </div>
+    <div class="nota" style="margin-top:8px;">
+      Kalau skrin tersekat atau butang lambat bertindak balas, app akan turunkan tahap dengan sendiri.
+      Awak juga boleh tekan tahap Perlahan pada bila bila masa.
+    </div>
+  </div>
+
+  <div class="kotak">
+    <div class="tajukkotak">CARA PALING CEPAT</div>
+    <div class="kecil">
+      Hidupkan Wi Fi pada Kindle.<br>
+      Naikkan cahaya skrin ke paling terang jika Kindle awak ada lampu.<br>
+      Biarkan halaman ini terbuka dan jangan biarkan Kindle tidur.<br>
+      Tutup app lain supaya hanya pelayar sahaja berjalan.<br>
+      Kalau Kindle masih terasa berat, turunkan tahap kepada Sederhana.
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var TAHAP = [
+    { nama: 'Perlahan',    tik: 700, sel: 4,  cpu: 20,  kilat: 20 },
+    { nama: 'Sederhana',   tik: 450, sel: 8,  cpu: 45,  kilat: 12 },
+    { nama: 'Laju',        tik: 300, sel: 14, cpu: 80,  kilat: 8 },
+    { nama: 'Paling laju', tik: 200, sel: 20, cpu: 130, kilat: 5 }
+  ];
+
+  var JUM_SEL = 60;
+  var JUM_LOG = 8;
+
+  var tahapKini = 1;
+  var jalan = false;
+  var pemasa = null;
+  var mulaMs = 0;
+  var kitaran = 0;
+  var kilat = 0;
+  var kerja = 0;
+  var lagAkhir = 0;
+  var lagTeruk = 0;
+  var masaTikAkhir = 0;
+  var kilatHidup = true;
+  var maklumatHidup = true;
+  var logIdx = 0;
+  var songsang = false;
+  var barLebar = 2;
+  var barNaik = true;
+
+  var sel = [];
+  var logBaris = [];
+  var rekod = [];
+
+  function $(id) { return document.getElementById(id); }
+
+  function simpan(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function baca(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  // ---- bina grid dan baris log ----
+  function bina() {
+    var g = $('grid'), i, d;
+    for (i = 0; i < JUM_SEL; i++) {
+      d = document.createElement('div');
+      d.className = 'sel';
+      g.appendChild(d);
+      sel.push(d);
+    }
+    var lg = $('log');
+    for (i = 0; i < JUM_LOG; i++) {
+      d = document.createElement('div');
+      d.appendChild(document.createTextNode(' '));
+      lg.appendChild(d);
+      logBaris.push(d);
+    }
+  }
+
+  function tulisLog(teks) {
+    if (!maklumatHidup) return;
+    var d = logBaris[logIdx % JUM_LOG];
+    d.firstChild.nodeValue = teks;
+    logIdx++;
+  }
+
+  // ---- kerja pemproses, had ikut tahap supaya Kindle tidak tersekat ----
+  function bakarCpu(ms) {
+    var hingga = (new Date()).getTime() + ms;
+    var n = 0;
+    while ((new Date()).getTime() < hingga) {
+      n += Math.sqrt(n + 1.2345) * Math.sin(n);
+      if (n > 1e12) n = 0;
+    }
+    kerja += 1;
+    return n;
+  }
+
+  function duaAngka(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function teksMasa(saat) {
+    var j = Math.floor(saat / 3600);
+    var m = Math.floor((saat % 3600) / 60);
+    var s = saat % 60;
+    if (j > 0) return j + ' jam ' + duaAngka(m) + ' minit';
+    if (m > 0) return m + ' minit ' + duaAngka(s) + ' saat';
+    return s + ' saat';
+  }
+
+  var AYAT = [
+    'Blok skrin ditukar hitam putih',
+    'Skrin dipaksa lukis semula',
+    'Pemproses dibebankan sebentar',
+    'Kitaran animasi berjalan',
+    'Palang bergerak ke hujung',
+    'Peta blok dikocak semula',
+    'Bacaan masa dikemas kini',
+    'Kerja pemproses ditambah',
+    'Tahap beban disemak',
+    'Skrin disongsangkan'
+  ];
+
+  function tik() {
+    var kini = (new Date()).getTime();
+    if (masaTikAkhir) {
+      var jeda = kini - masaTikAkhir;
+      lagAkhir = jeda - TAHAP[tahapKini].tik;
+      if (lagAkhir < 0) lagAkhir = 0;
+      if (lagAkhir > TAHAP[tahapKini].tik * 1.2) lagTeruk++; else lagTeruk = 0;
+    }
+    masaTikAkhir = kini;
+
+    // Kindle tersekat, turunkan tahap dengan sendiri
+    if (lagTeruk >= 5 && tahapKini > 0) {
+      lagTeruk = 0;
+      setTahap(tahapKini - 1, true);
+      tulisLog('Kindle lambat, tahap diturunkan kepada ' + TAHAP[tahapKini].nama);
+      return;
+    }
+
+    var cfg = TAHAP[tahapKini];
+    var i, k;
+
+    // blok hitam putih
+    for (i = 0; i < cfg.sel; i++) {
+      k = Math.floor(Math.random() * JUM_SEL);
+      sel[k].className = (sel[k].className === 'sel') ? 'sel isi' : 'sel';
+    }
+
+    // palang bergerak
+    barLebar += barNaik ? 9 : -9;
+    if (barLebar >= 98) { barLebar = 98; barNaik = false; }
+    if (barLebar <= 2) { barLebar = 2; barNaik = true; }
+    $('bar').style.width = barLebar + '%';
+
+    // kilat skrin penuh, inilah yang paling banyak makan bateri pada skrin e ink
+    if (kilatHidup && (kitaran % cfg.kilat === 0)) {
+      songsang = !songsang;
+      document.body.className = songsang ? 'songsang' : '';
+      kilat++;
+    }
+
+    bakarCpu(cfg.cpu);
+
+    kitaran++;
+
+    // maklumat, satu baris sahaja setiap kitaran supaya tidak membanjiri skrin
+    tulisLog(duaAngka(new Date().getHours()) + ':' + duaAngka(new Date().getMinutes()) + ':' + duaAngka(new Date().getSeconds()) +
+      '  ' + AYAT[kitaran % AYAT.length] + '  (' + kitaran + ')');
+
+    // bacaan dikemas kini sekali setiap beberapa kitaran sahaja
+    if (kitaran % 4 === 0) kemasBacaan();
+  }
+
+  function kemasBacaan() {
+    var saat = Math.floor(((new Date()).getTime() - mulaMs) / 1000);
+    $('v-masa').firstChild.nodeValue = teksMasa(saat);
+    $('v-kitaran').firstChild.nodeValue = '' + kitaran;
+    $('v-kilat').firstChild.nodeValue = '' + kilat;
+    $('v-kerja').firstChild.nodeValue = '' + kerja;
+    $('v-lag').firstChild.nodeValue = lagAkhir + ' milisaat';
+    $('v-tahap').firstChild.nodeValue = TAHAP[tahapKini].nama;
+  }
+
+  function setTahap(i, senyap) {
+    tahapKini = i;
+    simpan('hb_tahap', '' + i);
+    var id = ['t1', 't2', 't3', 't4'], n;
+    for (n = 0; n < 4; n++) $(id[n]).className = (n === i) ? 'btn pilih' : 'btn';
+    $('v-tahap').firstChild.nodeValue = TAHAP[i].nama;
+    if (jalan) {
+      clearInterval(pemasa);
+      masaTikAkhir = 0;
+      pemasa = setInterval(tik, TAHAP[i].tik);
+    }
+    if (!senyap) tulisLog('Tahap ditukar kepada ' + TAHAP[i].nama);
+  }
+
+  function mula() {
+    if (jalan) return;
+    jalan = true;
+    mulaMs = (new Date()).getTime();
+    kitaran = 0; kilat = 0; kerja = 0; lagTeruk = 0; masaTikAkhir = 0;
+    $('btn-mula').firstChild.nodeValue = 'BERHENTI';
+    $('status').firstChild.nodeValue = 'Sedang berjalan. Biarkan halaman ini terbuka.';
+    tulisLog('Mula pada tahap ' + TAHAP[tahapKini].nama);
+    pemasa = setInterval(tik, TAHAP[tahapKini].tik);
+  }
+
+  function berhenti() {
+    if (!jalan) return;
+    jalan = false;
+    clearInterval(pemasa);
+    pemasa = null;
+    songsang = false;
+    document.body.className = '';
+    $('btn-mula').firstChild.nodeValue = 'MULA';
+    $('status').firstChild.nodeValue = 'Berhenti. Tekan MULA untuk sambung semula.';
+    tulisLog('Berhenti selepas ' + kitaran + ' kitaran');
+    kemasBacaan();
+  }
+
+  // ---- bateri ----
+  function hurufRekod() {
+    var kotak = $('bateri-kira');
+    if (rekod.length === 0) {
+      kotak.firstChild.nodeValue = 'Belum ada rekod. Taip peratus bateri sekarang, kemudian tekan Rekod bacaan.';
+      return;
+    }
+    if (rekod.length === 1) {
+      kotak.firstChild.nodeValue = 'Satu rekod disimpan pada ' + rekod[0].jam + ' iaitu ' + rekod[0].p +
+        ' peratus. Rekod sekali lagi selepas kira kira sepuluh minit supaya kadar susut dapat dikira.';
+      return;
+    }
+    var a = rekod[0], b = rekod[rekod.length - 1];
+    var jamBeza = (b.t - a.t) / 3600000;
+    var turun = a.p - b.p;
+    if (jamBeza <= 0 || turun <= 0) {
+      kotak.firstChild.nodeValue = 'Peratus belum turun lagi. Biarkan app berjalan lebih lama, kemudian rekod sekali lagi.';
+      return;
+    }
+    var kadar = turun / jamBeza;
+    var sasaran = parseFloat($('in-sasaran').value);
+    var ayat = 'Bateri turun kira kira ' + kadar.toFixed(1) + ' peratus setiap jam. ';
+    if (!isNaN(sasaran) && b.p > sasaran) {
+      var jamLagi = (b.p - sasaran) / kadar;
+      var minitLagi = Math.round(jamLagi * 60);
+      ayat += 'Untuk sampai ke ' + sasaran + ' peratus, anggaran masa lagi ialah ' + teksMasa(minitLagi * 60) + '.';
+    } else if (!isNaN(sasaran)) {
+      ayat += 'Bateri sudah sampai atau lebih rendah daripada sasaran.';
+    } else {
+      ayat += 'Taip peratus sasaran untuk dapat anggaran masa.';
+    }
+    kotak.firstChild.nodeValue = ayat;
+  }
+
+  function simpanRekod() {
+    try { simpan('hb_rekod', JSON.stringify(rekod)); } catch (e) {}
+  }
+
+  function muatRekod() {
+    var s = baca('hb_rekod');
+    if (!s) return;
+    try { rekod = JSON.parse(s) || []; } catch (e) { rekod = []; }
+  }
+
+  function cubaBateriAuto() {
+    var el = $('bateri-auto');
+    function papar(lvl, caj) {
+      el.firstChild.nodeValue = 'Bateri dibaca oleh pelayar: ' + Math.round(lvl * 100) + ' peratus' +
+        (caj ? '. Pengecas sedang disambung, cabut pengecas supaya bateri boleh turun.' : '.');
+      if (!$('in-sekarang').value) $('in-sekarang').value = '' + Math.round(lvl * 100);
+    }
+    try {
+      if (navigator.getBattery) {
+        navigator.getBattery().then(function(b) {
+          papar(b.level, b.charging);
+          b.addEventListener('levelchange', function() { papar(b.level, b.charging); });
+        });
+      } else if (navigator.battery) {
+        papar(navigator.battery.level, navigator.battery.charging);
+      }
+    } catch (e) {}
+  }
+
+  // ---- pasang ----
+  bina();
+  muatRekod();
+
+  var simpanTahap = baca('hb_tahap');
+  setTahap(simpanTahap === null ? 1 : parseInt(simpanTahap, 10), true);
+  hurufRekod();
+  cubaBateriAuto();
+  tulisLog('Sedia. Tekan MULA.');
+
+  $('btn-mula').addEventListener('click', function() { if (jalan) berhenti(); else mula(); });
+  $('t1').addEventListener('click', function() { setTahap(0); });
+  $('t2').addEventListener('click', function() { setTahap(1); });
+  $('t3').addEventListener('click', function() { setTahap(2); });
+  $('t4').addEventListener('click', function() { setTahap(3); });
+
+  $('btn-kilat').addEventListener('click', function() {
+    kilatHidup = !kilatHidup;
+    this.firstChild.nodeValue = 'Kilat skrin: ' + (kilatHidup ? 'HIDUP' : 'MATI');
+    if (!kilatHidup) { songsang = false; document.body.className = ''; }
+  });
+
+  $('btn-maklumat').addEventListener('click', function() {
+    maklumatHidup = !maklumatHidup;
+    this.firstChild.nodeValue = 'Maklumat: ' + (maklumatHidup ? 'HIDUP' : 'MATI');
+    if (!maklumatHidup) {
+      for (var i = 0; i < JUM_LOG; i++) logBaris[i].firstChild.nodeValue = ' ';
+    }
+  });
+
+  $('btn-rekod').addEventListener('click', function() {
+    var p = parseFloat($('in-sekarang').value);
+    if (isNaN(p) || p < 0 || p > 100) {
+      $('bateri-kira').firstChild.nodeValue = 'Peratus tidak sah. Taip nombor antara 0 dan 100.';
+      return;
+    }
+    var d = new Date();
+    rekod.push({ t: d.getTime(), p: p, jam: duaAngka(d.getHours()) + ':' + duaAngka(d.getMinutes()) });
+    if (rekod.length > 40) rekod.shift();
+    simpanRekod();
+    hurufRekod();
+    tulisLog('Rekod bateri disimpan: ' + p + ' peratus');
+  });
+
+  $('btn-kosong').addEventListener('click', function() {
+    if (!window.confirm('Kosongkan semua rekod bateri?')) return;
+    rekod = [];
+    simpanRekod();
+    hurufRekod();
+  });
+
+  $('in-sasaran').addEventListener('change', hurufRekod);
+})();
+</script>
+</body>
+</html>
