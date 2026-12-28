@@ -73,6 +73,29 @@
   }
   body.songsang input.num { background: #000000; color: #ffffff; border-color: #ffffff; }
   .nota { font-size: 13px; }
+
+  /* page Kesan Ghost Touch: lapisan putih penuh, tiada butang keluar */
+  #gt-lapis {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    overflow: hidden;
+    z-index: 100;
+  }
+  body.gt-masuk .bungkus { display: none; }
+  body.gt-masuk #gt-lapis { display: block; }
+  .riak {
+    position: absolute;
+    box-sizing: border-box;
+    border: 3px solid #000000;
+    border-radius: 50%;
+    background: transparent;
+  }
+  .riak.titik { background: #000000; }
 </style>
 </head>
 <body>
@@ -82,6 +105,20 @@
   <div class="kecil" id="status">Belum bermula. Tekan butang MULA di bawah.</div>
 
   <div class="kotak" style="margin-top:10px;">
+    <div class="tajukkotak">KESAN GHOST TOUCH</div>
+    <div class="kecil">
+      Page ini putih penuh. Setiap sentuhan pada skrin akan menghasilkan titik hitam yang berkembang menjadi ombak bulat,
+      kemudian hilang sendiri selepas lebih kurang dua saat.<br>
+      Kalau ombak masih muncul walaupun awak tidak menyentuh skrin, Kindle masih ada ghost touch. Biarkan Kindle terbuka beberapa minit.<br>
+      Bila ombak tidak muncul lagi, Kindle sudah boleh diguna dengan tenang.
+    </div>
+    <div class="kecil" style="margin-top:6px;"><b>PENTING: page ini tiada butang keluar. Untuk keluar, tutup app ini terus.
+      Bila app dibuka semula, app akan bermula di page utama ini.</b></div>
+    <div class="nota" style="margin-top:4px;">Kalau Habis Bateri sedang berjalan, ia akan dihentikan dahulu supaya skrin tidak berkelip.</div>
+    <button class="btn besar" id="btn-ghost" type="button" style="margin-top:8px;">MASUK PAGE KESAN GHOST TOUCH</button>
+  </div>
+
+  <div class="kotak">
     <div class="tajukkotak">BACAAN</div>
     <table class="stat">
       <tr><td>Masa berjalan</td><td class="nilai" id="v-masa">0 saat</td></tr>
@@ -151,7 +188,11 @@
     </div>
   </div>
 
+  </div>
+
 </div>
+
+<div id="gt-lapis"></div>
 
 <script>
 (function() {
@@ -469,6 +510,85 @@
   });
 
   $('in-sasaran').addEventListener('change', hurufRekod);
+
+  // ---- KESAN GHOST TOUCH: setiap sentuhan jadi titik, kemudian ombak bulat yang hilang sendiri ----
+  // Keadaan tidak disimpan: app sentiasa dibuka di page utama.
+  var GT_SAIZ = [14, 40, 80, 120];
+  var GT_SELANG = 400;
+  var GT_MAKS = 30;
+  var gtAktif = false;
+  var gtRiak = [];
+  var gtSentuhAkhir = 0;
+  var gtGerakAkhir = 0;
+
+  function gtBuang(d) {
+    var i;
+    for (i = 0; i < gtRiak.length; i++) {
+      if (gtRiak[i] === d) { gtRiak.splice(i, 1); break; }
+    }
+    if (d.parentNode) d.parentNode.removeChild(d);
+  }
+
+  function gtOmbak(x, y) {
+    if (!gtAktif) return;
+    if (gtRiak.length >= GT_MAKS) gtBuang(gtRiak[0]);
+    var d = document.createElement('div');
+    var langkah = 0;
+    gtRiak.push(d);
+    $('gt-lapis').appendChild(d);
+    function lukis() {
+      if (!d.parentNode) return;
+      if (langkah >= GT_SAIZ.length) { gtBuang(d); return; }
+      var z = GT_SAIZ[langkah];
+      d.className = (langkah === 0) ? 'riak titik' : 'riak';
+      d.style.width = z + 'px';
+      d.style.height = z + 'px';
+      d.style.left = Math.round(x - z / 2) + 'px';
+      d.style.top = Math.round(y - z / 2) + 'px';
+      langkah++;
+      setTimeout(lukis, GT_SELANG);
+    }
+    lukis();
+  }
+
+  function gtXY(t) {
+    var x = (typeof t.clientX === 'number') ? t.clientX : t.pageX;
+    var y = (typeof t.clientY === 'number') ? t.clientY : t.pageY;
+    return { x: x || 0, y: y || 0 };
+  }
+
+  function gtSentuh(e, gerak) {
+    var senarai = e.changedTouches || e.touches, i, p;
+    gtSentuhAkhir = (new Date()).getTime();
+    if (gerak) {
+      if (gtSentuhAkhir - gtGerakAkhir < 150) { if (e.preventDefault) e.preventDefault(); return; }
+      gtGerakAkhir = gtSentuhAkhir;
+    }
+    if (senarai && senarai.length) {
+      for (i = 0; i < senarai.length; i++) { p = gtXY(senarai[i]); gtOmbak(p.x, p.y); }
+    }
+    if (e.preventDefault) e.preventDefault();
+  }
+
+  function gtTetikus(e) {
+    // sentuhan pada Kindle juga menghasilkan klik tiruan; abaikan supaya tidak berganda
+    if ((new Date()).getTime() - gtSentuhAkhir < 800) return;
+    var p = gtXY(e);
+    gtOmbak(p.x, p.y);
+  }
+
+  function gtMasuk() {
+    berhenti();
+    gtAktif = true;
+    document.body.className = 'gt-masuk';
+    window.scrollTo(0, 0);
+  }
+
+  var gtL = $('gt-lapis');
+  gtL.addEventListener('touchstart', function(e) { gtSentuh(e, false); }, false);
+  gtL.addEventListener('touchmove', function(e) { gtSentuh(e, true); }, false);
+  gtL.addEventListener('mousedown', gtTetikus, false);
+  $('btn-ghost').addEventListener('click', gtMasuk);
 })();
 </script>
 </body>
